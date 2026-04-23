@@ -1,0 +1,4 @@
+voice-ai-project/backend/venv/
+.env
+voice-ai-project/.env
+voice-ai-project/frontend/node_modules/

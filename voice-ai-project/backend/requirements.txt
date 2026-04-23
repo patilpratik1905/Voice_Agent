@@ -1,0 +1,7 @@
+sarvamai
+groq
+python-dotenv
+sounddevice
+scipy
+flask
+flask-cors

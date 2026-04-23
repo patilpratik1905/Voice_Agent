@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jigisha Voice Agent — The Industrial Universe</title>
+<style>
+  :root{
+    --bg-1:#05060a; --bg-2:#0b0d14; --panel:#10131c; --panel-2:#161a26;
+    --line:#1f2432; --text:#e9edf7; --muted:#8a93a8; --accent:#7c5cff;
+    --accent-2:#21d4fd; --ok:#2dd4bf; --warn:#ffb020; --danger:#ff5d73;
+    --pink:#ff6aa9; --shadow:0 10px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg-1);color:var(--text);
+    font-family:"Inter","Segoe UI","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;height:100%}
+  button{font-family:inherit;cursor:pointer;border:none;background:transparent;color:inherit}
+  .app{display:grid;grid-template-columns:300px 1fr 340px;height:100vh;min-height:0}
+  /* ------ LEFT SIDEBAR ------- */
+  .side{background:linear-gradient(180deg,#0a0c14,#090a11);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .brand{padding:20px 22px 16px;border-bottom:1px solid var(--line)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px;font-size:15px}
+  .logo .dot{width:14px;height:14px;border-radius:50%;background:conic-gradient(from 0deg,var(--accent),var(--accent-2),var(--pink),var(--accent));box-shadow:0 0 16px rgba(124,92,255,.5)}
+  .tag{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.8px;text-transform:uppercase}
+  .user-card{margin:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+  .user-row{display:flex;align-items:center;gap:12px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--pink));display:flex;align-items:center;justify-content:center;font-weight:700}
+  .user-name{font-size:14px;font-weight:600}
+  .user-role{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .sso{margin-top:12px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .sso .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(45,212,191,.6);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,212,191,.5)}70%{box-shadow:0 0 0 14px rgba(45,212,191,0)}100%{box-shadow:0 0 0 0 rgba(45,212,191,0)}}
+  .section-title{padding:14px 22px 8px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .role-list{padding:0 12px 12px;display:flex;flex-direction:column;gap:6px}
+  .role{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid transparent;border-radius:10px;color:var(--text);font-size:13px;transition:.15s;text-align:left;width:100%}
+  .role:hover{background:var(--panel)}
+  .role.active{background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(33,212,253,.08));border-color:rgba(124,92,255,.45)}
+  .role .ri{width:28px;height:28px;border-radius:8px;background:var(--panel-2);display:grid;place-items:center;font-size:14px}
+  .role .meta{display:flex;flex-direction:column}
+  .role .meta small{color:var(--muted);font-size:10.5px;margin-top:2px}
+  .sites-box{margin:4px 16px 16px;padding:12px;border:1px dashed var(--line);border-radius:12px;font-size:11px;color:var(--muted);line-height:1.5}
+  .sites-box b{color:var(--text)}
+  .footer-note{margin-top:auto;padding:14px 22px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+  /* ------ CENTER ------- */
+  .center{position:relative;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 20%,#141830 0%,#080910 60%);min-height:0}
+  .topbar{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+  .topbar-left{display:flex;align-items:center;gap:14px}
+  .chip{padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:rgba(255,255,255,.02)}
+  .chip b{color:var(--text)}
+  .chip.live{color:var(--ok);border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.08)}
+  .toggles{display:flex;gap:8px;align-items:center}
+  .toggle-btn{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted);transition:.15s;background:rgba(255,255,255,.02)}
+  .toggle-btn:hover{color:var(--text);border-color:rgba(124,92,255,.4)}
+  .toggle-btn.active{color:#fff;border-color:rgba(124,92,255,.6);background:linear-gradient(135deg,rgba(124,92,255,.2),rgba(33,212,253,.08))}
+  select,input[type="text"]{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:8px 10px;border-radius:10px;font-size:12px;outline:none}
+  select:focus{border-color:var(--accent)}
+  /* ORB */
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:10px;min-height:0}
+  .orb-wrap{position:relative;width:320px;height:320px;display:grid;place-items:center}
+  .orb{position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,#7c5cff,#21d4fd,#ff6aa9,#ffd56b,#7c5cff);
+    filter:blur(22px);opacity:.65;animation:spin 14s linear infinite}
+  .orb-inner{position:absolute;inset:34px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#ffffff22,#141830 60%,#050714 100%);
+    box-shadow:inset 0 0 60px rgba(124,92,255,.5), 0 0 80px rgba(33,212,253,.2)}
+  .orb-core{position:absolute;inset:80px;border-radius:50%;
+    background:conic-gradient(from 90deg,#7c5cff,#21d4fd,#ff6aa9,#7c5cff);
+    filter:blur(10px);opacity:.85;animation:spin-rev 9s linear infinite}
+  .orb.listening{animation-duration:4s;opacity:.9}
+  .orb.speaking .orb-core{animation-duration:3s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spin-rev{to{transform:rotate(-360deg)}}
+  .orb-ring{position:absolute;inset:-16px;border:1px solid rgba(124,92,255,.25);border-radius:50%}
+  .orb-ring.r2{inset:-40px;border-color:rgba(33,212,253,.12)}
+  .orb-ring.r3{inset:-70px;border-color:rgba(255,106,169,.08)}
+  .wave-row{position:absolute;bottom:18%;display:flex;gap:4px;align-items:center;height:40px}
+  .bar{width:4px;background:linear-gradient(180deg,#7c5cff,#21d4fd);border-radius:4px;height:6px;transition:height .08s}
+  .state-label{margin-top:28px;font-size:13px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase}
+  .state-label b{color:#fff}
+  .transcript-live{margin-top:10px;font-size:18px;font-weight:500;max-width:640px;text-align:center;color:#fff;min-height:28px;line-height:1.4}
+  .transcript-live.user{color:#c8d0e8}
+  .transcript-live.agent{color:#fff}
+  /* DOCK */
+  .dock{display:flex;justify-content:center;gap:10px;padding:16px 20px 20px;border-top:1px solid var(--line);background:rgba(0,0,0,.25);flex-wrap:wrap}
+  .mic-btn{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#21d4fd);display:grid;place-items:center;color:#fff;font-size:24px;box-shadow:0 10px 30px rgba(124,92,255,.45);transition:.15s}
+  .mic-btn:hover{transform:translateY(-1px) scale(1.02)}
+  .mic-btn.recording{background:linear-gradient(135deg,#ff5d73,#ffb020);animation:rec 1.2s infinite}
+  @keyframes rec{0%,100%{box-shadow:0 10px 30px rgba(255,93,115,.45)}50%{box-shadow:0 10px 40px rgba(255,93,115,.85)}}
+  .dock .text-input{flex:1;max-width:520px;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px}
+  .dock .text-input input{flex:1;background:transparent;border:none;color:#fff;padding:8px 0;font-size:14px;outline:none}
+  .dock .text-input button{padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,#7c5cff,#21d4fd);color:#fff;font-weight:600;font-size:12px}
+  .quick-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 24px 14px;justify-content:center;background:rgba(0,0,0,.2)}
+  .quick-chips .q{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);background:var(--panel);transition:.15s}
+  .quick-chips .q:hover{color:#fff;border-color:rgba(124,92,255,.5);background:rgba(124,92,255,.12)}
+  /* ------ RIGHT ------- */
+  .right{background:var(--bg-2);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .right .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .right .tabs button{flex:1;padding:14px 10px;font-size:12px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;border-bottom:2px solid transparent}
+  .right .tabs button.on{color:#fff;border-color:var(--accent)}
+  .pane{flex:1;overflow:auto;padding:16px;font-size:13px;min-height:0}
+  .pane.hidden{display:none}
+  .transcript-item{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+  .transcript-item .who{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+  .transcript-item .who.user{color:var(--accent-2)}
+  .transcript-item .who.agent{color:var(--pink)}
+  .context-card{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px}
+  .context-card h4{margin:0 0 6px;font-size:13px}
+  .context-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:6px;font-size:12px}
+  .cart-item small{color:var(--muted);font-size:10.5px}
+  .total{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;font-weight:600}
+  .empty{color:var(--muted);font-size:12px;padding:30px 10px;text-align:center;line-height:1.6}
+  .report-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .kpi{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+  .kpi .n{font-size:18px;font-weight:700}
+  .kpi .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .mini-bar{height:6px;border-radius:6px;background:#1b2032;margin-top:6px;overflow:hidden}
+  .mini-bar .f{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .download-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .download-row button{font-size:11px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:var(--muted);background:var(--panel)}
+  .download-row button:hover{color:#fff;border-color:var(--accent)}
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#23283a;border-radius:3px}
+  /* ----- toast ----- */
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(10,14,24,.96);border:1px solid rgba(124,92,255,.5);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);z-index:99;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1}
+  /* Welcome overlay */
+  .welcome{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(124,92,255,.25),transparent 60%);z-index:2;transition:.4s}
+  .welcome.hide{opacity:0;pointer-events:none}
+  .welcome .card{max-width:520px;text-align:center;padding:30px;background:rgba(15,18,28,.8);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px}
+  .welcome h1{margin:10px 0 8px;font-size:22px;letter-spacing:.5px}
+  .welcome p{color:var(--muted);font-size:13px;line-height:1.6}
+  .welcome .start-btn{margin-top:18px;padding:12px 22px;border-radius:12px;background:linear-gradient(135deg,#7c5cff,#21d4fd);color:#fff;font-weight:600;font-size:14px}
+  @media (max-width:1100px){.app{grid-template-columns:1fr}
+    .side,.right{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ========== LEFT SIDEBAR ========== -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><span class="dot"></span> Jigisha Industrial Universe</div>
+      <div class="tag">50+ sites · centralized AI · one login</div>
+    </div>
+
+    <div class="user-card">
+      <div class="user-row">
+        <div class="avatar" id="avatarInitial">J</div>
+        <div>
+          <div class="user-name" id="userName">Jigisha User</div>
+          <div class="user-role" id="userRoleLabel">Employee</div>
+        </div>
+      </div>
+      <div class="sso"><span class="pulse"></span> SSO active · 50+ sites connected</div>
+    </div>
+
+    <div class="section-title">Switch Role</div>
+    <div class="role-list" id="roleList">
+      <button class="role active" data-role="employee">
+        <div class="ri">👤</div>
+        <div class="meta">Employee<small>DAR · Leave · Reports</small></div>
+      </button>
+      <button class="role" data-role="customer">
+        <div class="ri">🛒</div>
+        <div class="meta">Customer<small>Shop across all sites</small></div>
+      </button>
+      <button class="role" data-role="vendor">
+        <div class="ri">🏭</div>
+        <div class="meta">Vendor<small>Onboard · Upload · Get paid</small></div>
+      </button>
+      <button class="role" data-role="logistic">
+        <div class="ri">🚚</div>
+        <div class="meta">Logistic<small>Shipments · Service vendors</small></div>
+      </button>
+      <button class="role" data-role="applicant">
+        <div class="ri">🎯</div>
+        <div class="meta">Job Applicant<small>Apply · Upload · Interview</small></div>
+      </button>
+    </div>
+
+    <div class="sites-box">
+      <b>Connected portals</b><br/>
+      ERP · HRMS · HRIS · CRM · Logistics ·<br/>
+      Vendor Portal · Careers · 50+ E-Commerce sites
+    </div>
+
+    <div class="footer-note">
+      © Jigisha Group of Companies<br/>
+      <span style="color:var(--accent-2)">Voice-first. Language-free.</span>
+    </div>
+  </aside>
+
+  <!-- ========== CENTER ========== -->
+  <main class="center">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="chip live">● Live · <b id="siteChip">jigishaerp.com</b></div>
+        <div class="chip">Role: <b id="roleChip">Employee</b></div>
+        <div class="chip">Cart: <b id="cartChip">0 items</b></div>
+      </div>
+      <div class="toggles">
+        <select id="langSel" title="Language">
+          <optgroup label="Indian Regional">
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="gu-IN" selected>ગુજરાતી (Gujarati)</option>
+            <option value="mr-IN">मराठी (Marathi)</option>
+            <option value="bn-IN">বাংলা (Bengali)</option>
+            <option value="ta-IN">தமிழ் (Tamil)</option>
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+            <option value="ml-IN">മലയാളം (Malayalam)</option>
+            <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="ur-IN">اردو (Urdu)</option>
+            <option value="or-IN">ଓଡ଼ିଆ (Odia)</option>
+            <option value="as-IN">অসমীয়া (Assamese)</option>
+            <option value="en-IN">English (India)</option>
+          </optgroup>
+          <optgroup label="International">
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="ar-SA">العربية (Arabic)</option>
+            <option value="zh-CN">中文 (Chinese)</option>
+            <option value="ja-JP">日本語 (Japanese)</option>
+            <option value="ko-KR">한국어 (Korean)</option>
+            <option value="fr-FR">Français (French)</option>
+            <option value="de-DE">Deutsch (German)</option>
+            <option value="es-ES">Español (Spanish)</option>
+            <option value="pt-BR">Português (Portuguese)</option>
+            <option value="ru-RU">Русский (Russian)</option>
+            <option value="it-IT">Italiano (Italian)</option>
+            <option value="nl-NL">Nederlands (Dutch)</option>
+            <option value="tr-TR">Türkçe (Turkish)</option>
+            <option value="th-TH">ไทย (Thai)</option>
+            <option value="vi-VN">Tiếng Việt (Vietnamese)</option>
+            <option value="id-ID">Bahasa Indonesia</option>
+            <option value="pl-PL">Polski (Polish)</option>
+            <option value="sv-SE">Svenska (Swedish)</option>
+          </optgroup>
+        </select>
+        <button class="toggle-btn active" id="voiceFemale">♀ Female</button>
+        <button class="toggle-btn" id="voiceMale">♂ Male</button>
+      </div>
+    </div>
+
+    <!-- ORB STAGE -->
+    <div class="stage">
+      <div class="orb-wrap">
+        <div class="orb-ring r3"></div>
+        <div class="orb-ring r2"></div>
+        <div class="orb-ring"></div>
+        <div class="orb" id="orb"></div>
+        <div class="orb-inner"></div>
+        <div class="orb-core"></div>
+        <div class="wave-row" id="waveRow"></div>
+      </div>
+      <div class="state-label">Status: <b id="stateLabel">Ready</b></div>
+      <div class="transcript-live agent" id="liveTranscript">Tap the mic and just talk — I speak over 30 languages.</div>
+    </div>
+
+    <div class="quick-chips" id="quickChips"></div>
+
+    <div class="dock">
+      <button class="mic-btn" id="micBtn" title="Talk to the agent">🎤</button>
+      <div class="text-input">
+        <input id="textInput" placeholder="…or type something. Press Enter." />
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+
+    <!-- Welcome overlay -->
+    <div class="welcome" id="welcome">
+      <div class="card">
+        <div class="orb-wrap" style="width:120px;height:120px;margin:0 auto">
+          <div class="orb-ring"></div>
+          <div class="orb"></div>
+          <div class="orb-inner"></div>
+          <div class="orb-core"></div>
+        </div>
+        <h1>Namaste 👋 I'm your Jigisha voice companion</h1>
+        <p>I speak like a real person — not a robot. Employees, customers, vendors, logistic partners and job applicants, all with one login. Pick a language, say "hi" and we're off.</p>
+        <button class="start-btn" id="startBtn">Begin conversation</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========== RIGHT SIDEBAR ========== -->
+  <aside class="right">
+    <div class="tabs">
+      <button class="on" data-tab="transcript">Transcript</button>
+      <button data-tab="context">Context</button>
+      <button data-tab="cart">Cart</button>
+    </div>
+    <div class="pane" id="paneTranscript">
+      <div class="empty" id="emptyTranscript">Conversation transcript will appear here…<br/><small>Auto-saved · downloadable</small></div>
+    </div>
+    <div class="pane hidden" id="paneContext">
+      <div class="empty">Context cards (reports, jobs, shipments) will appear here based on your role.</div>
+    </div>
+    <div class="pane hidden" id="paneCart">
+      <div class="empty" id="emptyCart">Your unified cart is empty.<br/><small>Cart stays consistent across every Jigisha e-commerce site.</small></div>
+      <div id="cartList"></div>
+    </div>
+    <div style="padding:12px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap">
+      <button class="toggle-btn" id="downloadTxt">⬇ Transcript (.txt)</button>
+      <button class="toggle-btn" id="downloadJson">⬇ Full log (.json)</button>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====================================================================
+   JIGISHA VOICE AGENT — single-file prototype
+   Uses browser Web Speech API for STT + TTS. No servers needed.
+   ==================================================================== */
+
+const state = {
+  role: 'employee',
+  lang: 'gu-IN',
+  voice: 'female',
+  listening: false,
+  speaking: false,
+  recognition: null,
+  synth: window.speechSynthesis,
+  voices: [],
+  transcript: [],      // {who, text, ts}
+  cart: [],
+  userName: 'Jigisha User',
+  site: 'jigishaerp.com'
+};
+
+/* ------------- DOM refs ------------- */
+const $ = id => document.getElementById(id);
+const orb = $('orb');
+const waveRow = $('waveRow');
+const stateLabel = $('stateLabel');
+const liveTranscript = $('liveTranscript');
+const paneTranscript = $('paneTranscript');
+const emptyTranscript = $('emptyTranscript');
+const cartList = $('cartList');
+const emptyCart = $('emptyCart');
+const toastEl = $('toast');
+
+/* Build wave bars */
+for (let i=0;i<36;i++){
+  const b = document.createElement('div'); b.className='bar'; waveRow.appendChild(b);
+}
+const bars = [...waveRow.querySelectorAll('.bar')];
+
+/* ------------- Role dialogs ------------- */
+const roleMeta = {
+  employee:{name:'Employee', site:'jigishahrms.com', color:'#7c5cff',
+    greet:{
+      'gu-IN':"નમસ્તે! હું તમારી Jigisha HRMS મદદનીશ છું. આજે શું કરીશું — DAR, રજા અરજી, કે રિપોર્ટ?",
+      'hi-IN':"नमस्ते! मैं आपकी Jigisha HRMS असिस्टेंट हूँ। आज क्या करें — DAR, छुट्टी की अर्जी या रिपोर्ट?",
+      'en-IN':"Hey! I'm your HRMS companion. Want to file today's DAR, apply for leave, or pull a report?",
+      'default':"Hi there! I'm your HRMS companion. Shall we file today's DAR, apply for leave, or run a report?"
+    },
+    chips:['File DAR','Apply leave','Monthly report','Pending tasks','Attendance summary']
+  },
+  customer:{name:'Customer', site:'jigishabazaar.com', color:'#21d4fd',
+    greet:{
+      'gu-IN':"સ્વાગત છે! હું Jigisha ની ૫૦+ દુકાનોમાં શોધવા, કાર્ટમાં ઉમેરવા અને ચૂકવવામાં મદદ કરીશ. શું જોઈએ?",
+      'hi-IN':"स्वागत है! मैं Jigisha की 50+ दुकानों में ढूंढने, कार्ट में जोड़ने और पेमेंट में मदद करूँगी। क्या चाहिए?",
+      'default':"Welcome! I'll help you shop across all 50+ Jigisha stores, keep one cart and check out smoothly. What are you looking for?"
+    },
+    chips:['Show new arrivals','Add item','Retail or bulk?','Switch to electronics site','Checkout']
+  },
+  vendor:{name:'Vendor', site:'jigishavendor.com', color:'#ff6aa9',
+    greet:{
+      'gu-IN':"Jigisha વેન્ડર પોર્ટલમાં સ્વાગત. સાઇનઅપ, દસ્તાવેજ, પ્રોડક્ટ અપલોડ કે ચૂકવણી — શું કરીશું?",
+      'hi-IN':"Jigisha वेंडर पोर्टल में स्वागत है। साइनअप, दस्तावेज़, बल्क प्रोडक्ट अपलोड या पेमेंट — क्या करें?",
+      'default':"Welcome to the Jigisha Vendor Portal. Signup, upload documents, bulk product upload, or check payment status — what shall we do?"
+    },
+    chips:['Vendor signup','Upload documents','Bulk product upload','Approval status','Payment status']
+  },
+  logistic:{name:'Logistic', site:'jigishalogistics.com', color:'#2dd4bf',
+    greet:{
+      'gu-IN':"Jigisha લોજિસ્ટિક્સ કંટ્રોલ. શિપમેન્ટ ટ્રૅક, સર્વિસ વેન્ડર, કે પ્રમોશન — બોલો?",
+      'hi-IN':"Jigisha लॉजिस्टिक्स कंट्रोल। शिपमेंट ट्रैक, सर्विस वेंडर, या प्रमोशन — बताइए?",
+      'default':"Jigisha Logistics Control Center. Track shipments, manage service vendors, or run a sales promo — tell me?"
+    },
+    chips:['Track shipment','Onboard service vendor','Generate POD','Daily movement','Promote to vendors']
+  },
+  applicant:{name:'Job Applicant', site:'jigishacareers.com', color:'#ffb020',
+    greet:{
+      'gu-IN':"Jigisha કેરિયર પોર્ટલમાં સ્વાગત! યોગ્ય નોકરી શોધીએ, CV અપલોડ કરીએ કે ઇન્ટરવ્યૂ સ્લોટ બૂક કરીએ?",
+      'hi-IN':"Jigisha करियर पोर्टल में स्वागत! सही नौकरी ढूँढें, CV अपलोड करें, या इंटरव्यू स्लॉट बुक करें?",
+      'default':"Welcome to the Jigisha Careers Portal! Find the right role, upload your CV, or book an interview slot — what do you want to do?"
+    },
+    chips:['Find a job','Upload CV','Application status','Schedule interview','Onboarding pack']
+  }
+};
+
+/* ------------- Intent handler ------------- */
+function handleIntent(text){
+  const t = text.toLowerCase();
+  const role = state.role;
+  let reply = '';
+  let context = null;
+
+  // universal
+  if(/\b(hi|hello|hey|namast|namaste|salam|vanakkam|namaskar|kem cho)\b/.test(t)){
+    return { reply: greetFor(role), context:{type:'welcome'} };
+  }
+  if(/switch|change role|become/.test(t)){
+    for(const r of Object.keys(roleMeta)){
+      if(t.includes(r)){ setRole(r); return { reply:`Done — switched to ${roleMeta[r].name} mode. ${greetFor(r)}` }; }
+    }
+  }
+  if(/switch.*site|other site|another store|electronics|fashion|pharma|industrial/.test(t)){
+    const site = /pharma/.test(t)?'jigishapharma.com':/electronics/.test(t)?'jigishaelectronics.com':/fashion/.test(t)?'jigishafashion.com':'jigishabazaar.com';
+    state.site = site; $('siteChip').textContent = site;
+    return { reply:`Sure, I've moved you to ${site}. No re-login — your cart and session travel with you.` };
+  }
+  if(/logout|sign out/.test(t)){
+    return { reply:'Signing you out of all 50+ Jigisha portals at once. See you soon!' };
+  }
+
+  // role-specific
+  if(role==='employee'){
+    if(/dar|daily activity|activity report/.test(t))
+      return { reply:"Opening today's DAR. I've pre-filled your login time 9:07 AM and three active projects. Shall I add today's tasks by voice or from yesterday's copy?", context:{type:'dar'} };
+    if(/leave|chhutti|rj[aa]|vacation/.test(t))
+      return { reply:"Got it. Which dates, and is it casual, sick, or privilege leave? I'll route it to your reporting manager the moment you confirm.", context:{type:'leave'} };
+    if(/report|analytic|summary|dashboard|kpi/.test(t))
+      return { reply:"Here's your snapshot — 22 working days this month, 19 DARs filed, 94% task closure. Want me to export daily, weekly, monthly or quarterly?", context:{type:'report'} };
+    if(/task|todo|pending/.test(t))
+      return { reply:"You have 5 open tasks — 2 high priority. Want me to read them out or push them into today's DAR?", context:{type:'tasks'} };
+  }
+  if(role==='customer'){
+    if(/cart|checkout|pay|bill/.test(t)){
+      if(state.cart.length===0) return { reply:"Your unified cart is empty right now. Say 'add' and the product name — it'll work across every Jigisha site." };
+      const total = state.cart.reduce((a,c)=>a+c.price*c.qty,0);
+      return { reply:`You have ${state.cart.length} items — total ₹${total.toFixed(0)}. I'll generate one invoice per originating company. Confirm to proceed?`, context:{type:'checkout'} };
+    }
+    if(/add|buy|order/.test(t)){
+      const sample = [
+        {name:'Industrial LED 200W', price:2499, qty:1, from:'jigishaelectronics.com'},
+        {name:'Cotton Fabric (5m)', price:899, qty:1, from:'jigishafashion.com'},
+        {name:'Paracetamol 500mg (100)', price:180, qty:2, from:'jigishapharma.com'}
+      ];
+      const pick = sample[Math.floor(Math.random()*sample.length)];
+      addToCart(pick);
+      return { reply:`Added ${pick.name} from ${pick.from} into your single cart. You now have ${state.cart.length} item(s). Keep going?`, context:{type:'cart'} };
+    }
+    if(/bulk|industrial|institution|wholesale|dealer|b2b/.test(t))
+      return { reply:"Noted — classifying you as an industrial / bulk buyer. I'll unlock tiered pricing and GST-based billing. Please share your GSTIN when ready." };
+    if(/retail|personal/.test(t))
+      return { reply:"Got it — retail buyer. Prices include GST, free delivery over ₹499." };
+    if(/register|sign up|signup/.test(t))
+      return { reply:"Let's register you. Just say your full name, mobile and preferred city — I'll handle the OTP and create your single-sign-in across all 50+ Jigisha sites." };
+  }
+  if(role==='vendor'){
+    if(/signup|onboard|register/.test(t))
+      return { reply:"Great. For vendor signup I need company name, GSTIN, PAN, bank details, and two sample products. We can go one by one — shall we start with company name?", context:{type:'vendor-signup'} };
+    if(/document|kyc|gst|pan/.test(t))
+      return { reply:"Please upload GST certificate, PAN, cancelled cheque and MSME certificate. I'll validate them and flag anything missing.", context:{type:'vendor-docs'} };
+    if(/bulk|catalogue|catalog|upload/.test(t))
+      return { reply:"Send your product Excel with SKU, price, MOQ, GST rate and images. I'll parse it, map to our category tree, and create a draft approval request for the category manager.", context:{type:'vendor-upload'} };
+    if(/approval|approve|status/.test(t))
+      return { reply:"Your application is at stage 3 of 4 — category manager review. Expected decision within 24 hours.", context:{type:'vendor-approval'} };
+    if(/payment|paid|invoice|grn/.test(t))
+      return { reply:"I'll pay you within 7 days of Goods Receipt Note. Current cycle: 3 invoices, ₹1,84,500 — due next Wednesday.", context:{type:'vendor-payment'} };
+    if(/password|login|reset/.test(t))
+      return { reply:"I'm sending a reset link on your registered mobile and email. Once approved, you'll get a strong auto-generated password for the vendor portal.", context:{type:'vendor-login'} };
+  }
+  if(role==='logistic'){
+    if(/track|shipment|awb|pod/.test(t))
+      return { reply:"Shipment JIG-24587 is out for delivery in Ahmedabad, ETA 3:40 PM. Want me to share live location with the customer?", context:{type:'shipment'} };
+    if(/service vendor|driver|courier|partner/.test(t))
+      return { reply:"Sure — shall I onboard a new transport partner or manage an existing one? I'll guide through KYC, route coverage and rate card.", context:{type:'lv-onboard'} };
+    if(/promotion|promote|sales/.test(t))
+      return { reply:"Pushing today's vendor offer — 12% extra margin on electronics category to the top 50 transport partners via WhatsApp and email.", context:{type:'lv-promo'} };
+    if(/daily|movement|summary/.test(t))
+      return { reply:"Today: 312 shipments, 97% on-time, 4 exceptions. Two need your attention — I'll ping the partners." };
+  }
+  if(role==='applicant'){
+    if(/find|search|job|opening|vacancy/.test(t))
+      return { reply:"We have 18 open roles across Jigisha companies. Top picks for you: Production Engineer at Jigisha Industries, Digital Marketing at Jigisha E-Com. Want to apply?", context:{type:'jobs'} };
+    if(/apply/.test(t))
+      return { reply:"Applying you to that role. Please upload your CV — drag it in or say 'upload CV'. I'll extract skills and fill the form for you." };
+    if(/upload|cv|resume/.test(t))
+      return { reply:"Opening the CV uploader. Once in, I'll auto-read your skills, education and experience into the application.", context:{type:'cv-upload'} };
+    if(/status|shortlist/.test(t))
+      return { reply:"You're shortlisted for the Production Engineer role. HR is proposing an interview next Tuesday 11 AM — shall I confirm the slot?", context:{type:'shortlist'} };
+    if(/interview|schedule|slot/.test(t))
+      return { reply:"Booked — Tuesday 11 AM with Ms. Patel, HR. You'll get a calendar invite and a 30-minute prep guide." };
+    if(/onboard|join|joining/.test(t))
+      return { reply:"Generating your onboarding pack — offer letter, ID form, bank form, and first-day schedule. All signed digitally." };
+  }
+
+  // generic fallback (human-like!)
+  const fillers = ["Hmm.","Okay so,","Got it —","Sure,"];
+  const f = fillers[Math.floor(Math.random()*fillers.length)];
+  return { reply: `${f} I heard: "${text}". Give me a moment — I can do DAR, leave, shopping, vendor onboarding, shipment tracking, job applications, and more. What would you like to tackle?` };
+}
+
+function greetFor(role){
+  const g = roleMeta[role].greet;
+  return g[state.lang] || g['en-IN'] || g['default'];
+}
+
+/* ------------- Role + UI ------------- */
+function setRole(r){
+  state.role = r;
+  state.site = roleMeta[r].site;
+  document.querySelectorAll('.role').forEach(b=>b.classList.toggle('active', b.dataset.role===r));
+  $('userRoleLabel').textContent = roleMeta[r].name;
+  $('roleChip').textContent = roleMeta[r].name;
+  $('siteChip').textContent = roleMeta[r].site;
+  renderChips();
+}
+function renderChips(){
+  const r = state.role;
+  const chipsEl = $('quickChips');
+  chipsEl.innerHTML = '';
+  roleMeta[r].chips.forEach(c=>{
+    const b = document.createElement('button');
+    b.className='q'; b.textContent=c;
+    b.onclick = ()=> submitText(c);
+    chipsEl.appendChild(b);
+  });
+}
+document.querySelectorAll('.role').forEach(b=>{
+  b.addEventListener('click', ()=> setRole(b.dataset.role));
+});
+
+/* Voice gender toggle */
+$('voiceFemale').onclick = ()=>{state.voice='female';$('voiceFemale').classList.add('active');$('voiceMale').classList.remove('active');toast('Female voice selected');};
+$('voiceMale').onclick   = ()=>{state.voice='male';  $('voiceMale').classList.add('active');  $('voiceFemale').classList.remove('active');toast('Male voice selected');};
+$('langSel').onchange = e=>{state.lang = e.target.value; toast('Language: '+e.target.selectedOptions[0].text);};
+
+/* Tabs */
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    ['transcript','context','cart'].forEach(tab=>{
+      $('pane'+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.toggle('hidden', tab!==b.dataset.tab);
+    });
+  });
+});
+
+/* ------------- Speech Recognition ------------- */
+function initRecognition(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('Speech recognition not supported — use text box'); return null; }
+  const r = new SR();
+  r.continuous = false; r.interimResults = true;
+  r.onstart = ()=>{ state.listening=true; orb.classList.add('listening'); stateLabel.textContent='Listening…'; liveTranscript.className='transcript-live user'; liveTranscript.textContent='…'; startWave(); };
+  r.onend   = ()=>{ state.listening=false; orb.classList.remove('listening'); stateLabel.textContent='Ready'; stopWave(); $('micBtn').classList.remove('recording'); };
+  r.onerror = e=>{ toast('Mic error: '+e.error); };
+  r.onresult = e=>{
+    let final='', interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const tr = e.results[i][0].transcript;
+      if(e.results[i].isFinal) final += tr; else interim += tr;
+    }
+    if(interim) liveTranscript.textContent = interim;
+    if(final){ liveTranscript.textContent = final; submitText(final); }
+  };
+  return r;
+}
+
+/* ------------- Speech Synthesis ------------- */
+function loadVoices(){ state.voices = state.synth.getVoices(); }
+if('speechSynthesis' in window){
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+}
+function pickVoice(){
+  const langPrefix = state.lang.split('-')[0];
+  // first try exact lang match, then prefix, then any
+  const candidates = state.voices.filter(v => v.lang===state.lang) .concat(state.voices.filter(v => v.lang.startsWith(langPrefix))) .concat(state.voices);
+  const femaleHints = /female|woman|samantha|zira|google .* female|priya|veena|rishi|raveena/i;
+  const maleHints = /male|man|david|alex|google .* male|ravi/i;
+  const hint = state.voice==='female' ? femaleHints : maleHints;
+  return candidates.find(v => hint.test(v.name)) || candidates[0] || null;
+}
+function speak(text){
+  if(!('speechSynthesis' in window)){ return; }
+  state.synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if(v){ u.voice = v; u.lang = v.lang; } else { u.lang = state.lang; }
+  u.rate = 1.0; u.pitch = state.voice==='female' ? 1.08 : 0.9;
+  u.onstart = ()=>{ state.speaking=true; orb.classList.add('speaking'); stateLabel.textContent='Speaking…'; startWave(); };
+  u.onend   = ()=>{ state.speaking=false; orb.classList.remove('speaking'); stateLabel.textContent='Ready'; stopWave(); };
+  state.synth.speak(u);
+}
+
+/* ------------- Waveform fake anim ------------- */
+let waveTimer = null;
+function startWave(){ if(waveTimer) return; waveTimer = setInterval(()=>{
+  bars.forEach(b=> b.style.height = (6 + Math.random()*34)+'px');
+},90); }
+function stopWave(){ clearInterval(waveTimer); waveTimer=null; bars.forEach(b=>b.style.height='6px'); }
+
+/* ------------- Transcript & context ------------- */
+function addTurn(who,text){
+  state.transcript.push({who,text,ts:new Date().toISOString()});
+  emptyTranscript.style.display='none';
+  const el = document.createElement('div');
+  el.className='transcript-item';
+  el.innerHTML = `<div class="who ${who}">${who==='user'?'You':'Agent'} · ${new Date().toLocaleTimeString()}</div><div>${escapeHtml(text)}</div>`;
+  paneTranscript.appendChild(el);
+  paneTranscript.scrollTop = paneTranscript.scrollHeight;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+
+function showContext(ctx){
+  const p = $('paneContext');
+  if(!ctx){ return; }
+  p.innerHTML = '';
+  const card = document.createElement('div'); card.className='context-card';
+  if(ctx.type==='dar'){
+    card.innerHTML = `<h4>📝 Daily Activity Report · ${new Date().toLocaleDateString()}</h4>
+      <p>Login 9:07 AM · Projects: ERP Rollout, Vendor Portal, HRIS<br/>Status: <b style="color:var(--warn)">Draft</b></p>`;
+  } else if(ctx.type==='leave'){
+    card.innerHTML = `<h4>🏖 Leave Application</h4><p>Type: Casual · Dates: pending your dates · Manager: Mr. Shah</p>`;
+  } else if(ctx.type==='report'){
+    card.innerHTML = `<h4>📊 This month's snapshot</h4>
+      <div class="report-kpi">
+        <div class="kpi"><div class="n">19/22</div><div class="l">DARs filed</div><div class="mini-bar"><div class="f" style="width:86%"></div></div></div>
+        <div class="kpi"><div class="n">94%</div><div class="l">Task closure</div><div class="mini-bar"><div class="f" style="width:94%"></div></div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">Leaves taken</div></div>
+        <div class="kpi"><div class="n">4.6/5</div><div class="l">Manager rating</div></div>
+      </div>
+      <div class="download-row">
+        <button>Daily</button><button>Weekly</button><button>Monthly</button><button>Quarterly</button><button>Half-yearly</button><button>Annually</button>
+      </div>`;
+  } else if(ctx.type==='tasks'){
+    card.innerHTML = `<h4>✅ Today's tasks</h4><p>5 open · 2 high · 1 overdue<br/>Top: "Close vendor PO #4431", "Review HR policy draft"</p>`;
+  } else if(ctx.type==='checkout'){
+    card.innerHTML = `<h4>🧾 Unified checkout</h4><p>Separate GST invoices will be auto-split by originating company. Single payment, multi-entity billing.</p>`;
+  } else if(ctx.type==='cart'){
+    card.innerHTML = `<h4>🛒 Cart updated</h4><p>${state.cart.length} item(s) across ${new Set(state.cart.map(c=>c.from)).size} Jigisha site(s).</p>`;
+  } else if(ctx.type==='vendor-signup'){
+    card.innerHTML = `<h4>🏭 Vendor onboarding</h4><p>Step 1 of 4 — Company details. I'll walk you through docs, bank, and sample products next.</p>`;
+  } else if(ctx.type==='vendor-docs'){
+    card.innerHTML = `<h4>📄 KYC documents</h4><p>Needed: GST · PAN · Cancelled cheque · MSME (optional)</p>`;
+  } else if(ctx.type==='vendor-upload'){
+    card.innerHTML = `<h4>📦 Bulk product upload</h4><p>Template accepts 2000 SKUs. I'll auto-map categories and flag errors inline.</p>`;
+  } else if(ctx.type==='vendor-approval'){
+    card.innerHTML = `<h4>⏳ Approval tracker</h4><p>Stage 3 of 4 · Category review · ETA 24 hours</p><div class="mini-bar"><div class="f" style="width:75%"></div></div>`;
+  } else if(ctx.type==='vendor-payment'){
+    card.innerHTML = `<h4>💳 Payment cycle</h4><p>3 invoices · ₹1,84,500 · payable Wed · Method: NEFT to registered bank</p>`;
+  } else if(ctx.type==='vendor-login'){
+    card.innerHTML = `<h4>🔐 Login help</h4><p>Reset link sent · a strong auto-generated password will be issued on approval.</p>`;
+  } else if(ctx.type==='shipment'){
+    card.innerHTML = `<h4>🚚 Shipment JIG-24587</h4><p>Ahmedabad · Out for delivery · ETA 3:40 PM · Partner: Swift Logistics</p><div class="mini-bar"><div class="f" style="width:82%"></div></div>`;
+  } else if(ctx.type==='lv-onboard'){
+    card.innerHTML = `<h4>🤝 Onboard service vendor</h4><p>KYC → routes → rate card → digital contract → live.</p>`;
+  } else if(ctx.type==='lv-promo'){
+    card.innerHTML = `<h4>📣 Promotion pushed</h4><p>Sent to 50 transport partners via WhatsApp + Email. Target: +12% margin on electronics.</p>`;
+  } else if(ctx.type==='jobs'){
+    card.innerHTML = `<h4>🎯 Top matches for you</h4><p>1. Production Engineer — Jigisha Industries<br/>2. Digital Marketing — Jigisha E-Com<br/>3. Accounts Executive — Jigisha Logistics</p>`;
+  } else if(ctx.type==='cv-upload'){
+    card.innerHTML = `<h4>📎 CV upload</h4><p>Drag & drop PDF/DOCX. I'll auto-read skills, education and experience.</p>`;
+  } else if(ctx.type==='shortlist'){
+    card.innerHTML = `<h4>🎉 You're shortlisted</h4><p>Role: Production Engineer · Interviewer: Ms. Patel · Slot: Tue 11 AM</p>`;
+  } else if(ctx.type==='welcome'){
+    card.innerHTML = `<h4>👋 Hello!</h4><p>Role: ${roleMeta[state.role].name} · Site: ${state.site} · Lang: ${state.lang}</p>`;
+  } else {
+    card.innerHTML = `<h4>Context</h4><p>${JSON.stringify(ctx)}</p>`;
+  }
+  p.prepend(card);
+}
+
+/* ------------- Cart ------------- */
+function addToCart(item){
+  state.cart.push(item);
+  renderCart();
+}
+function renderCart(){
+  emptyCart.style.display = state.cart.length? 'none':'block';
+  cartList.innerHTML = '';
+  let total=0;
+  state.cart.forEach(i=>{
+    total += i.price*i.qty;
+    const el = document.createElement('div'); el.className='cart-item';
+    el.innerHTML = `<div>${escapeHtml(i.name)}<br/><small>${i.from} · qty ${i.qty}</small></div><div>₹${i.price}</div>`;
+    cartList.appendChild(el);
+  });
+  if(state.cart.length){
+    const t = document.createElement('div'); t.className='total';
+    t.innerHTML = `<span>Total</span><span>₹${total.toFixed(0)}</span>`;
+    cartList.appendChild(t);
+  }
+  $('cartChip').textContent = `${state.cart.length} item${state.cart.length===1?'':'s'}`;
+}
+
+/* ------------- Submit ------------- */
+function submitText(text){
+  if(!text) return;
+  addTurn('user', text);
+  liveTranscript.className='transcript-live user';
+  liveTranscript.textContent = text;
+  setTimeout(()=>{
+    const {reply, context} = handleIntent(text);
+    addTurn('agent', reply);
+    liveTranscript.className='transcript-live agent';
+    liveTranscript.textContent = reply;
+    if(context) showContext(context);
+    speak(reply);
+  }, 350);
+}
+
+/* ------------- Buttons ------------- */
+$('micBtn').onclick = ()=>{
+  if(!state.recognition) state.recognition = initRecognition();
+  if(!state.recognition) return;
+  if(state.listening){ state.recognition.stop(); return; }
+  state.recognition.lang = state.lang;
+  try{ state.recognition.start(); $('micBtn').classList.add('recording'); }catch(e){}
+};
+$('sendBtn').onclick = ()=>{ const v = $('textInput').value.trim(); if(v){ $('textInput').value=''; submitText(v); } };
+$('textInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ $('sendBtn').click(); } });
+
+$('downloadTxt').onclick = ()=>{
+  const txt = state.transcript.map(t=>`[${t.ts}] ${t.who.toUpperCase()}: ${t.text}`).join('\n');
+  downloadBlob(txt,'jigisha-transcript.txt','text/plain');
+};
+$('downloadJson').onclick = ()=>{
+  const blob = JSON.stringify({role:state.role, lang:state.lang, voice:state.voice, cart:state.cart, transcript:state.transcript}, null, 2);
+  downloadBlob(blob,'jigisha-session.json','application/json');
+};
+function downloadBlob(content, name, type){
+  const blob = new Blob([content],{type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ------------- Welcome & init ------------- */
+$('startBtn').onclick = ()=>{
+  $('welcome').classList.add('hide');
+  const greet = greetFor(state.role);
+  addTurn('agent', greet);
+  liveTranscript.className='transcript-live agent';
+  liveTranscript.textContent = greet;
+  speak(greet);
+};
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>toastEl.classList.remove('show'),2000);
+}
+
+/* boot */
+renderChips();
+</script>
+</body>
+</html>
